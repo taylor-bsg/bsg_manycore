@@ -101,6 +101,8 @@ module fpu_float
 
 
   // FMA ROUND
+  // The second stage takes a result only when the first stage moves on. An instruction that
+  // is held in the first stage is not copied.
   logic fma2_v_lo;
   logic [recoded_data_width_lp-1:0] fma2_result_lo;
 
@@ -112,7 +114,7 @@ module fpu_float
  
     ,.stall_fpu2_i(stall_fpu2_i)    
 
-    ,.fma1_v_i(fma1_v_lo)
+    ,.fma1_v_i(fma1_v_lo & ~stall_fpu1_i)
     ,.fma1_rm_i(fma1_rm_lo)
 
     ,.invalidExc_i(invalidExc)
@@ -191,8 +193,8 @@ module fpu_float
       end
 
       if (~stall_fpu2_i) begin
-        aux_v_r[1] <= aux_v_r[0];
-        if (aux_v_r[0]) begin
+        aux_v_r[1] <= aux_v_r[0] & ~stall_fpu1_i;
+        if (aux_v_r[0] & ~stall_fpu1_i) begin
           aux_result_r[1] <= aux_result_r[0];
           aux_fflags_r[1] <= aux_fflags_r[0];
         end

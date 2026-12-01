@@ -310,6 +310,7 @@ typedef struct packed {
 // FLW write back stage signals
 typedef struct packed {
     logic valid;
+    logic clear_sb;   // a response from the network: it clears the scoreboard
     logic [RV32_reg_addr_width_gp-1:0] rd_addr;
 } flw_wb_ctrl_signals_s;
 
