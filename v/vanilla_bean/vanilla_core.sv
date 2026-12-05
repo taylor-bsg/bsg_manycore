@@ -1901,6 +1901,9 @@ module vanilla_core
   // A forced response that finds the write port taken by an older result does not push that
   // result back: the result is written now, and the response waits in FLW_WB for one cycle.
   // What MEM and the first stage of the FPU would bring to write-back then waits as well.
+  // (Pushing the result back is what went wrong before: an FPU op or a DMEM FLW can write the
+  // same register as the remote FLW right behind it, and that FLW's response was then written
+  // first and overwritten with the older value.)
   wire flw_wb_take_resp = float_remote_load_resp_force_i & (flw_wb_ctrl_r.valid | fpu_float_v_lo);
 
   // FLW_WB is written in the cycle after it is loaded, whatever stalls the pipeline. So it
@@ -1936,6 +1939,8 @@ module vanilla_core
   // fcsr exception handling
   // float scoreboard clear logic
   always_comb begin
+    // While a response waits in FLW_WB, nothing else may reach the port in the next cycle: a
+    // DMEM FLW in MEM (it would need FLW_WB) and an op in FPU1 (it would reach FPU2) wait.
     stall_remote_flw_wb = flw_wb_take_resp & (mem_ctrl_r.write_frd | fpu1_v_r);
 
     float_remote_load_resp_yumi_o = flw_wb_take_resp;
@@ -1967,6 +1972,8 @@ module vanilla_core
       fcsr_fflags_v_li[1] = 1'b1;
       fcsr_fflags_li[1] = fpu_float_fflags_lo;
     end
+    // FDIV can wait and a forced response cannot: with a forced response, the branch below
+    // takes the port.
     else if (fdiv_fsqrt_v_lo & ~float_remote_load_resp_force_i) begin
       fdiv_fsqrt_yumi_li = 1'b1;
       float_rf_wen = 1'b1;
